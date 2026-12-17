@@ -1,0 +1,24 @@
+name: Import QuickEvo Legacy
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-legacy.yml']
+permissions:
+  contents: write
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Import only the published v1 files once
+        run: |
+          set -eu
+          test ! -e index.html
+          git init -q "$RUNNER_TEMP/source"
+          git -C "$RUNNER_TEMP/source" fetch --depth=1 https://github.com/zetH888/QuickEvo.git 5960e9c58ae31100ceb0b7aba1470801f1ff30c6
+          git -C "$RUNNER_TEMP/source" archive FETCH_HEAD index.html assets css js vendor tests/maps.html | tar -xf -
+          touch .nojekyll
+          printf '\nŹródło: zetH888/QuickEvo 5960e9c. [Uruchom Legacy](https://zeth888.github.io/QuickEvo-Legacy/)\n' >> README.md
+          git add index.html assets css js vendor tests/maps.html .nojekyll README.md
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Import QuickEvo v1 from 5960e9c'
+          git push origin HEAD:main
